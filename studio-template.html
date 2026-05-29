@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<!--
+  ───────────────────────────────────────────────────────────────────────
+  ARCHITECTURAL STUDIO — TEMPLATE
+  Aesthetic: precision-instrument / drafting-sheet. Warm paper, hairline
+  rules, registration marks, monospace annotations, a live ticking clock.
+
+  TO MAKE IT YOURS, edit:
+    • The wordmark "ESCAPEMENT" (placeholder studio name — swap freely).
+    • Studio location + timezone in the <header> clock (data-tz / coords).
+    • The project rows under "Selected Works".
+    • Contact details in the footer.
+    • The two CSS colour accents in :root (--brass, --paper) if desired.
+  ───────────────────────────────────────────────────────────────────────
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escapement — Architecture Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ── Palette: warm drafting paper + ink + a single antique-brass accent ── */
+    --paper:    #ECE7DB;   /* base sheet */
+    --paper-2:  #E3DCCB;   /* recessed panel */
+    --ink:      #1A1815;   /* warm near-black */
+    --ink-2:    #6A6256;   /* muted text */
+    --ink-3:    #97907F;   /* faint */
+    --brass:    #9A7B47;   /* the only accent — used sparingly */
+    --line:     rgba(26,24,21,.16);
+    --line-2:   rgba(26,24,21,.08);
+
+    --serif: "Fraunces", Georgia, serif;
+    --sans:  "Archivo", "Helvetica Neue", sans-serif;
+    --mono:  "IBM Plex Mono", monospace;
+
+    --pad: clamp(20px, 4.5vw, 64px);
+    --ease: cubic-bezier(.22,.61,.36,1);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-weight: 400;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── Paper grain overlay ── */
+  body::after{
+    content:""; position:fixed; inset:0; z-index:9000; pointer-events:none;
+    opacity:.045; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ── Fixed frame + registration (crop) marks: the "bezel" of the sheet ── */
+  .frame{ position:fixed; inset:14px; z-index:8000; pointer-events:none;
+          border:1px solid var(--line); }
+  .reg{ position:fixed; z-index:8001; width:20px; height:20px; pointer-events:none; }
+  .reg::before,.reg::after{ content:""; position:absolute; background:var(--ink); }
+  .reg::before{ width:100%; height:1px; top:50%; }
+  .reg::after{ height:100%; width:1px; left:50%; }
+  .reg.tl{ top:18px; left:18px; } .reg.tr{ top:18px; right:18px; }
+  .reg.bl{ bottom:18px; left:18px; } .reg.br{ bottom:18px; right:18px; }
+
+  /* ── Edge ruler ticks (left margin) ── */
+  .ruler{ position:fixed; left:14px; top:14px; bottom:14px; width:1px; z-index:7999;
+          pointer-events:none; display:none; }
+  @media (min-width:1100px){ .ruler{ display:block; } }
+  .ruler i{ position:absolute; left:0; width:7px; height:1px; background:var(--line); }
+  .ruler i:nth-child(5n){ width:13px; background:var(--ink-3); }
+
+  /* ── Shared layout shell ── */
+  .shell{ padding-inline: var(--pad); max-width:1500px; margin:0 auto; }
+
+  .mono{ font-family:var(--mono); font-size:11px; font-weight:500;
+         letter-spacing:.18em; text-transform:uppercase; color:var(--ink-2); }
+
+  /* ───────────────────── HEADER ───────────────────── */
+  header{
+    position:sticky; top:0; z-index:6000;
+    backdrop-filter: blur(3px);
+    background: linear-gradient(var(--paper) 55%, transparent);
+    border-bottom:1px solid var(--line);
+  }
+  .bar{ display:flex; align-items:center; justify-content:space-between;
+        gap:24px; padding:18px var(--pad); }
+
+  .wordmark{ font-family:var(--serif); font-weight:400; font-size:clamp(20px,2.2vw,27px);
+             letter-spacing:.32em; padding-left:.32em; line-height:1; }
+  .wordmark sup{ font-family:var(--mono); font-size:9px; letter-spacing:.1em;
+                 color:var(--brass); vertical-align:super; }
+
+  nav{ display:flex; gap:30px; }
+  nav a{ position:relative; color:var(--ink); text-decoration:none;
+         font-size:12px; letter-spacing:.16em; text-transform:uppercase;
+         font-family:var(--mono); }
+  nav a::after{ content:""; position:absolute; left:0; bottom:-5px; height:1px;
+                width:0; background:var(--brass); transition:width .4s var(--ease); }
+  nav a:hover::after{ width:100%; }
+  @media (max-width:860px){ nav{ display:none; } }
+
+  /* live clock — the clockmaker's nod */
+  .clock{ text-align:right; line-height:1.25; }
+  .clock .time{ font-family:var(--mono); font-size:13px; letter-spacing:.12em;
+                font-variant-numeric:tabular-nums; }
+  .clock .time .sec{ color:var(--brass); }
+  .clock .loc{ font-family:var(--mono); font-size:9.5px; letter-spacing:.14em;
+               text-transform:uppercase; color:var(--ink-3); }
+
+  /* ───────────────────── HERO ───────────────────── */
+  .hero{ padding:clamp(70px,13vh,150px) 0 clamp(50px,8vh,90px);
+         border-bottom:1px solid var(--line); position:relative; }
+  .hero-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:38px; }
+  @media (min-width:900px){ .hero-grid{ grid-template-columns:0.9fr 2.6fr; gap:clamp(40px,6vw,90px); } }
+
+  .hero-meta{ display:flex; flex-direction:column; gap:22px; }
+  .hero-meta .big-no{ font-family:var(--serif); font-size:clamp(54px,8vw,104px);
+        font-weight:300; line-height:.86; color:var(--ink); opacity:.9; }
+  .hero-meta .big-no small{ display:block; font-size:.18em; letter-spacing:.4em;
+        font-family:var(--mono); color:var(--ink-3); margin-top:14px; }
+  .hero-meta p{ font-size:14px; color:var(--ink-2); max-width:30ch; }
+
+  .hero h1{ font-family:var(--serif); font-weight:300;
+        font-size:clamp(40px,7.6vw,118px); line-height:.97; letter-spacing:-.015em;
+        font-optical-sizing:auto; }
+  .hero h1 em{ font-style:italic; font-weight:300; color:var(--brass); }
+  .hero h1 .thin{ color:var(--ink-2); }
+
+  .scrollcue{ margin-top:54px; display:flex; align-items:center; gap:14px; }
+  .scrollcue .ln{ width:54px; height:1px; background:var(--ink);
+        transform-origin:left; animation:draw 2.6s var(--ease) infinite; }
+  @keyframes draw{ 0%,100%{transform:scaleX(.3);opacity:.4} 50%{transform:scaleX(1);opacity:1} }
+
+  /* ───────────────────── MANIFESTO ───────────────────── */
+  .manifesto{ padding:clamp(60px,11vh,130px) 0; border-bottom:1px solid var(--line); }
+  .manifesto .lead{ font-family:var(--serif); font-weight:300;
+        font-size:clamp(23px,3.3vw,46px); line-height:1.28; max-width:21ch;
+        margin-left:auto; text-align:left; }
+  @media (min-width:900px){ .manifesto .lead{ max-width:24ch; padding-left:36%; } }
+  .manifesto .lead b{ font-weight:400; font-style:italic; }
+
+  /* ───────────────────── SELECTED WORKS ───────────────────── */
+  .sec-head{ display:flex; align-items:baseline; justify-content:space-between;
+        gap:20px; padding-bottom:30px; border-bottom:1px solid var(--ink);
+        margin-bottom:4px; }
+  .sec-head h2{ font-family:var(--serif); font-weight:300;
+        font-size:clamp(28px,4vw,52px); letter-spacing:-.01em; }
+  .works{ padding:clamp(60px,10vh,120px) 0; border-bottom:1px solid var(--line); }
+
+  .proj{ display:grid; grid-template-columns:54px 1fr; gap:18px; align-items:center;
+        padding:30px 8px; border-bottom:1px solid var(--line);
+        text-decoration:none; color:var(--ink); position:relative;
+        transition:padding-left .5s var(--ease), background .5s var(--ease); }
+  .proj .n{ font-family:var(--mono); font-size:11px; color:var(--ink-3);
+        letter-spacing:.1em; }
+  .proj .body{ display:grid; grid-template-columns:1fr; gap:6px; }
+  @media (min-width:760px){
+    .proj .body{ grid-template-columns:1.7fr 1fr .8fr 64px; align-items:center; gap:24px; }
+  }
+  .proj .title{ font-family:var(--serif); font-weight:400;
+        font-size:clamp(22px,2.7vw,34px); line-height:1.05; letter-spacing:-.01em;
+        transition:transform .5s var(--ease); }
+  .proj .meta{ font-family:var(--mono); font-size:11px; letter-spacing:.12em;
+        text-transform:uppercase; color:var(--ink-2); }
+  .proj .yr{ font-family:var(--mono); font-size:11px; color:var(--ink-2);
+        letter-spacing:.1em; }
+  .proj .go{ font-family:var(--mono); font-size:11px; color:var(--brass);
+        justify-self:end; opacity:0; transform:translateX(-8px);
+        transition:opacity .5s var(--ease), transform .5s var(--ease); }
+  .proj::before{ content:""; position:absolute; left:0; top:50%; width:0; height:1px;
+        background:var(--brass); transition:width .5s var(--ease); }
+  .proj:hover{ padding-left:34px; background:linear-gradient(90deg,var(--paper-2),transparent 60%); }
+  .proj:hover::before{ width:22px; }
+  .proj:hover .title{ transform:translateX(4px); font-style:italic; }
+  .proj:hover .go{ opacity:1; transform:translateX(0); }
+
+  /* ───────────────────── PRACTICE + CAPABILITIES ───────────────────── */
+  .practice{ padding:clamp(60px,10vh,120px) 0; border-bottom:1px solid var(--line);
+        display:grid; grid-template-columns:1fr; gap:50px; }
+  @media (min-width:900px){ .practice{ grid-template-columns:1.4fr 1fr; gap:clamp(50px,7vw,110px); } }
+  .practice .txt p{ font-size:clamp(15px,1.5vw,18px); color:var(--ink); max-width:46ch;
+        margin-bottom:22px; line-height:1.65; }
+  .practice .txt p:last-child{ color:var(--ink-2); }
+
+  .cap-list{ border-top:1px solid var(--ink); }
+  .cap-list li{ list-style:none; display:flex; justify-content:space-between;
+        gap:16px; padding:16px 0; border-bottom:1px solid var(--line);
+        font-family:var(--mono); font-size:12px; letter-spacing:.08em;
+        text-transform:uppercase; }
+  .cap-list li span{ color:var(--ink-3); }
+
+  /* ───────────────────── MEASURE (stats) ───────────────────── */
+  .measure{ padding:clamp(50px,8vh,90px) 0; border-bottom:1px solid var(--line);
+        display:grid; grid-template-columns:repeat(2,1fr); gap:30px 20px; }
+  @media (min-width:760px){ .measure{ grid-template-columns:repeat(4,1fr); } }
+  .stat .v{ font-family:var(--serif); font-weight:300; font-size:clamp(40px,5.5vw,72px);
+        line-height:1; }
+  .stat .k{ margin-top:10px; }
+
+  /* ───────────────────── CONTACT / FOOTER ───────────────────── */
+  footer{ padding:clamp(70px,11vh,130px) 0 36px; }
+  .ftop{ display:grid; grid-template-columns:1fr; gap:40px; padding-bottom:70px; }
+  @media (min-width:760px){ .ftop{ grid-template-columns:1.6fr 1fr 1fr; } }
+  .ftop h3{ font-family:var(--serif); font-weight:300;
+        font-size:clamp(30px,4.6vw,58px); line-height:1.02; letter-spacing:-.01em;
+        max-width:14ch; }
+  .ftop h3 a{ color:var(--brass); text-decoration:none; border-bottom:1px solid transparent;
+        transition:border-color .4s var(--ease); }
+  .ftop h3 a:hover{ border-color:var(--brass); }
+  .fcol h4{ font-family:var(--mono); font-size:11px; letter-spacing:.16em;
+        text-transform:uppercase; color:var(--ink-3); margin-bottom:16px; }
+  .fcol p, .fcol a{ display:block; font-size:14px; color:var(--ink); text-decoration:none;
+        line-height:1.7; }
+  .fcol a:hover{ color:var(--brass); }
+
+  .wordmark-xl{ font-family:var(--serif); font-weight:300; line-height:.8;
+        font-size:clamp(56px,17vw,250px); letter-spacing:.02em; text-align:center;
+        padding:30px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+        overflow:hidden; }
+  .fbottom{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:14px;
+        padding-top:24px; }
+
+  /* ───────────────────── reveal on scroll ───────────────────── */
+  .reveal{ opacity:0; transform:translateY(26px);
+        transition:opacity 1s var(--ease), transform 1s var(--ease); }
+  .reveal.in{ opacity:1; transform:none; }
+  @media (prefers-reduced-motion:reduce){
+    .reveal{ opacity:1; transform:none; } .scrollcue .ln{ animation:none; }
+  }
+
+  /* hero load stagger */
+  .load{ opacity:0; transform:translateY(20px); animation:rise 1.1s var(--ease) forwards; }
+  @keyframes rise{ to{ opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+
+  <!-- decorative precision furniture -->
+  <div class="frame"></div>
+  <span class="reg tl"></span><span class="reg tr"></span>
+  <span class="reg bl"></span><span class="reg br"></span>
+  <div class="ruler" id="ruler"></div>
+
+  <!-- ───────────── HEADER ───────────── -->
+  <header>
+    <div class="bar">
+      <div class="wordmark">ESCAPEMENT<sup>®</sup></div>
+      <nav>
+        <a href="#works">Works</a>
+        <a href="#practice">Practice</a>
+        <a href="#measure">Measure</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div class="clock">
+        <!-- timezone + label are editable. coords are decorative. -->
+        <div class="time" id="clock" data-tz="Europe/Zurich">––:––:––</div>
+        <div class="loc">46.2044° N · 6.1432° E — Studio</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+
+    <!-- ───────────── HERO ───────────── -->
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-meta">
+          <div class="big-no load" style="animation-delay:.05s">
+            Nº&nbsp;01<small>EST. 2014</small>
+          </div>
+          <p class="load" style="animation-delay:.45s">
+            A small architecture practice. We keep our caseload short on purpose.
+          </p>
+        </div>
+        <div>
+          <h1 class="load" style="animation-delay:.18s">
+            Buildings made<br>
+            <span class="thin">the way a</span> <em>watch</em><br>
+            is made.
+          </h1>
+          <div class="scrollcue load" style="animation-delay:.6s">
+            <span class="ln"></span>
+            <span class="mono">Scroll — selected works</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── MANIFESTO ───────────── -->
+    <section class="manifesto">
+      <p class="lead reveal">
+        We work at the scale of the hand — slowly, exactly, and only on
+        what we can hold to the light. <b>No project leaves the bench
+        until every joint earns its place.</b>
+      </p>
+    </section>
+
+    <!-- ───────────── SELECTED WORKS ───────────── -->
+    <section class="works" id="works">
+      <div class="sec-head reveal">
+        <h2>Selected Works</h2>
+        <span class="mono">2018 — 2025 / 06 of 21</span>
+      </div>
+
+      <!-- duplicate a .proj block to add a project -->
+      <a class="proj reveal" href="#">
+        <span class="n">001</span>
+        <span class="body">
+          <span class="title">House for a Watchmaker</span>
+          <span class="meta">Private Residence</span>
+          <span class="yr">Geneva · 2024</span>
+          <span class="go">View →</span>
+        </span>
+      </a>
+      <a class="proj reveal" href="#">
+        <span class="n">002</span>
+        <span class="body">
+          <span class="title">The Stone Bindery</span>
+          <span class="meta">Cultural · Restoration</span>
+          <span class="yr">Annecy · 2023</span>
+          <span class="go">View →</span>
+        </span>
+      </a>
+      <a class="proj reveal" href="#">
+        <span class="n">003</span>
+        <span class="body">
+          <span class="title">Pavilion of Small Hours</span>
+          <span class="meta">Public · Timber</span>
+          <span class="yr">Lyon · 2022</span>
+          <span class="go">View →</span>
+        </span>
+      </a>
+      <a class="proj reveal" href="#">
+        <span class="n">004</span>
+        <span class="body">
+          <span class="title">A Reading Room in Brass</span>
+          <span class="meta">Interior · Bespoke</span>
+          <span class="yr">Zürich · 2021</span>
+          <span class="go">View →</span>
+        </span>
+      </a>
+      <a class="proj reveal" href="#">
+        <span class="n">005</span>
+        <span class="body">
+          <span class="title">Atelier on the Escarpment</span>
+          <span class="meta">Studio · New-build</span>
+          <span class="yr">Chamonix · 2019</span>
+          <span class="go">View →</span>
+        </span>
+      </a>
+    </section>
+
+    <!-- ───────────── PRACTICE ───────────── -->
+    <section class="practice" id="practice">
+      <div class="txt reveal">
+        <span class="mono" style="display:block;margin-bottom:26px;">§ The Practice</span>
+        <p>
+          Escapement is a studio of four. We were trained as architects and
+          think like instrument-makers: a building is a mechanism of light,
+          weather and use, assembled from parts that must each be true.
+        </p>
+        <p>
+          We do not chase scale. We decline the large, the loud and the
+          disposable. What interests us is the exact — the threshold detailed
+          to the millimetre, the stair that resolves in a single gesture,
+          the room that keeps better time the longer you live in it.
+        </p>
+        <p>
+          Every commission begins at the drawing board and ends with our hands
+          on the work. We take on a small number of projects each year so that
+          none of them are hurried.
+        </p>
+      </div>
+      <div class="reveal">
+        <span class="mono" style="display:block;margin-bottom:26px;">§ Capabilities</span>
+        <ul class="cap-list">
+          <li>Private Houses <span>01</span></li>
+          <li>Restoration &amp; Reuse <span>02</span></li>
+          <li>Cultural &amp; Public <span>03</span></li>
+          <li>Interiors &amp; Bespoke Joinery <span>04</span></li>
+          <li>Furniture &amp; Objects <span>05</span></li>
+          <li>Drawings &amp; Counsel <span>06</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ───────────── MEASURE ───────────── -->
+    <section class="measure" id="measure">
+      <div class="stat reveal"><div class="v">2014</div><div class="k mono">Founded</div></div>
+      <div class="stat reveal"><div class="v">21</div><div class="k mono">Works Completed</div></div>
+      <div class="stat reveal"><div class="v">04</div><div class="k mono">Hands at the Bench</div></div>
+      <div class="stat reveal"><div class="v">07</div><div class="k mono">Distinctions</div></div>
+    </section>
+
+  </main>
+
+  <!-- ───────────── CONTACT / FOOTER ───────────── -->
+  <footer class="shell" id="contact">
+    <div class="ftop">
+      <h3 class="reveal">Have something small<br>and exact in mind?<br>
+        <a href="mailto:studio@escapement.example">Write to the studio →</a></h3>
+      <div class="fcol reveal">
+        <h4>Studio</h4>
+        <p>14 Rue de l'Horloge<br>1204 Geneva<br>Switzerland</p>
+      </div>
+      <div class="fcol reveal">
+        <h4>Contact</h4>
+        <a href="mailto:studio@escapement.example">studio@escapement.example</a>
+        <a href="tel:+41000000000">+41 00 000 00 00</a>
+        <a href="#">Instagram ↗</a>
+      </div>
+    </div>
+
+    <div class="wordmark-xl reveal">ESCAPEMENT</div>
+
+    <div class="fbottom">
+      <span class="mono">© <span id="yr"></span> Escapement Architecture</span>
+      <span class="mono">Drawn &amp; built by hand</span>
+      <span class="mono">All rights reserved</span>
+    </div>
+  </footer>
+
+<script>
+  /* ── Live clock: ticking seconds in the studio's timezone ── */
+  const clockEl = document.getElementById('clock');
+  const tz = clockEl.dataset.tz || undefined;
+  function tick(){
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false, timeZone:tz
+    }).formatToParts(new Date());
+    const get = t => (parts.find(p=>p.type===t)||{}).value || '00';
+    clockEl.innerHTML = `${get('hour')}:${get('minute')}<span class="sec">:${get('second')}</span>`;
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ── Year ── */
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  /* ── Edge ruler ticks ── */
+  const ruler = document.getElementById('ruler');
+  if (ruler){
+    const n = Math.floor(window.innerHeight / 16);
+    for (let i=0;i<n;i++){ const t=document.createElement('i'); t.style.top=(i*16)+'px'; ruler.appendChild(t); }
+  }
+
+  /* ── Reveal on scroll, with a gentle stagger for sibling rows ── */
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach((e,i)=>{
+      if(e.isIntersecting){
+        e.target.style.transitionDelay = (Math.min(i,5)*0.06)+'s';
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold:0.12, rootMargin:'0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
